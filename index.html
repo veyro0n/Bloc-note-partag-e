@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Bloc-notes partagé</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 700px;
+    margin: 40px auto;
+    padding: 0 20px;
+    background: #f5f5f5;
+  }
+  h2 { color: #333; }
+  p { color: #666; font-size: 14px; }
+  textarea {
+    width: 100%;
+    height: 300px;
+    font-size: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+  .bottom-row {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #status { color: #888; font-size: 13px; }
+  #clearBtn {
+    background: #e74c3c;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h2>📝 Bloc-notes partagé</h2>
+<p>Tout ce que tu écris ici est visible par toutes les personnes qui ouvrent cette page.</p>
+
+<textarea id="notepad" placeholder="Écris quelque chose..."></textarea>
+<div class="bottom-row">
+  <span id="status">Connexion...</span>
+  <button id="clearBtn">Effacer tout</button>
+</div>
+
+<!-- Firebase SDK (via CDN, pas besoin d'installer quoi que ce soit) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+  // ⚠️ REMPLACE ces valeurs par celles de TON projet Firebase
+  // (Console Firebase > Paramètres du projet > Ajouter une application Web)
+  const firebaseConfig = {
+    apiKey: "AIzaSyAUdzCwgY4tBw0P4SfTtUUt7XssEAAMuk0",
+    authDomain: "bloc-note-partage.firebaseapp.com",
+    databaseURL: "https://bloc-note-partage-default-rtdb.firebaseio.com",
+    projectId: "bloc-note-partage",
+    storageBucket: "bloc-note-partage.firebasestorage.app",
+    messagingSenderId: "451362910193",
+    appId: "1:451362910193:web:90e4336f126b86fe125e50"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const notepadRef = db.ref('notepad-content');
+
+  const textarea = document.getElementById('notepad');
+  const status = document.getElementById('status');
+  const clearBtn = document.getElementById('clearBtn');
+
+  let isTyping = false;
+  let debounceTimer;
+
+  // Écoute les changements en temps réel (dès qu'une autre personne écrit)
+  notepadRef.on('value', (snapshot) => {
+    const value = snapshot.val() || '';
+    if (!isTyping && textarea.value !== value) {
+      textarea.value = value;
+    }
+    status.textContent = 'Synchronisé ✓';
+  }, (error) => {
+    status.textContent = 'Erreur de connexion à Firebase';
+    console.error(error);
+  });
+
+  textarea.addEventListener('input', () => {
+    isTyping = true;
+    status.textContent = 'Écriture...';
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      notepadRef.set(textarea.value);
+      isTyping = false;
+      status.textContent = 'Enregistré ✓';
+    }, 400);
+  });
+
+  clearBtn.addEventListener('click', () => {
+    textarea.value = '';
+    notepadRef.set('');
+  });
+</script>
+
+</body>
+</html>
